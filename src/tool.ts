@@ -14,6 +14,18 @@ const tools: OpenAI.ChatCompletionTool[] = [
   {
     type: "function",
     function: {
+      name: "add_study_note",
+      description: "Save a study note to the user's study list.",
+      parameters: {
+        type: "object",
+        properties: { note: { type: "string", description: "What to study" } },
+        required: ["note"],
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "add_to_gift_list",
       description: "Add a gift idea for a person to the user's gift list.",
       parameters: {
@@ -33,6 +45,16 @@ function readGifts(): Gift[] {
 }
 
 function runTool(name: string, rawArgs: string): string {
+  if (name === "add_study_note") {
+    const { note } = JSON.parse(rawArgs || "{}") as { note?: string };
+    if (!note) return JSON.stringify({ ok: false, error: "note is required" });
+    const path = "data/study.json";
+    const notes: string[] = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : [];
+    notes.push(note);
+    mkdirSync("data", { recursive: true });
+    writeFileSync(path, JSON.stringify(notes, null, 2));
+    return JSON.stringify({ ok: true, count: notes.length, notes });
+  }
   if (name === "add_to_gift_list") {
     const args = JSON.parse(rawArgs || "{}") as Partial<Gift>;
     if (!args.person || !args.gift) return JSON.stringify({ ok: false, error: "person and gift are required" });
